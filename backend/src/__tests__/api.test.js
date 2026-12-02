@@ -228,3 +228,15 @@ test('profile edit (PATCH /me) updates name and rejects a taken username', async
   const clash = await api('PATCH', '/me', { token: a.token, body: { username: b.user.username } });
   assert.equal(clash.status, 409);
 });
+
+test('PATCH /me rejects a taken username even with surrounding whitespace', async () => {
+  const a = await signUp();
+  const b = await signUp();
+
+  const clash = await api('PATCH', '/me', { token: a.token, body: { username: `  ${b.user.username} ` } });
+  assert.equal(clash.status, 409);
+
+  const ok = await api('PATCH', '/me', { token: a.token, body: { username: '  fresh-name  ' } });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.username, 'fresh-name');
+});

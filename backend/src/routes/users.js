@@ -29,13 +29,16 @@ router.patch('/', (req, res) => {
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.userId);
   if (!user) return res.status(404).json({ error: 'User not found' });
 
-  if (username && username !== user.username) {
-    const taken = db.prepare('SELECT id FROM users WHERE username = ? AND id != ?').get(username, user.id);
+  // Trim before the uniqueness check: otherwise " alice" passes the check,
+  // is trimmed to "alice" below, and the UNIQUE constraint throws a 500.
+  const nextName = name?.trim() || user.name;
+  const nextUsername = username?.trim() || user.username;
+
+  if (nextUsername !== user.username) {
+    const taken = db.prepare('SELECT id FROM users WHERE username = ? AND id != ?').get(nextUsername, user.id);
     if (taken) return res.status(409).json({ error: 'That username is taken' });
   }
 
-  const nextName = name?.trim() || user.name;
-  const nextUsername = username?.trim() || user.username;
   const nextAvatar = nextName.charAt(0).toUpperCase() || user.avatar_initial;
 
   db.prepare('UPDATE users SET name = ?, username = ?, avatar_initial = ? WHERE id = ?').run(
